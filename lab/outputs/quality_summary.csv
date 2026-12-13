@@ -1,0 +1,17 @@
+metric,value
+las_input_rows,9.0
+scada_input_rows,9.0
+merged_rows,9.0
+output_rows,9.0
+merge_coverage_percent,100.0
+missing_pressure_count,1.0
+missing_flow_count,1.0
+missing_temperature_count,0.0
+missing_gamma_count,0.0
+missing_density_count,0.0
+missing_pressure_delta_count,3.0
+missing_pressure_var_3_count,5.0
+missing_temperature_delta_count,1.0
+missing_gamma_density_ratio_count,0.0
+depth_min_m,1000.0
+depth_max_m,1008.0
