@@ -1,78 +1,99 @@
-# Week 11 Class 4 – Individual Submission
+# Week 11 Class 4 — LAS and SCADA Feature Engineering
 
-## 1. Project Description
+## 1. Project overview
 
-This project demonstrates a data processing and feature engineering pipeline using synthetic well-log and SCADA data.
+This project combines synthetic well-log data from a LAS file with synthetic operational sensor data from a SCADA CSV file.
 
-The pipeline loads the datasets, validates the input records, merges the data and creates new features for analysis.
+The purpose is to clean, validate, merge and engineer features from both datasets for learning and analysis.
 
-## 2. Data Sources
+All data used in this assignment is synthetic educational data. It does not represent a real oil or gas field.
 
-The project uses two synthetic datasets:
+## 2. Data sources
 
-- `well_b_synthetic.las` – Well-log data.
-- `scada_synthetic.csv` – SCADA sensor data.
+The project uses two input files:
 
-No real well or production data was used.
+- `data/well_b_synthetic.las` — synthetic well-log measurements.
+- `data/scada_synthetic.csv` — synthetic SCADA sensor readings.
 
-## 3. Data Processing
+Both datasets contain records for WELL-B.
 
-The Python pipeline performs the following tasks:
+The shared merge keys are `well_id` and `depth_m`.
 
-1. Loads LAS and SCADA datasets.
-2. Checks the required columns.
-3. Checks for duplicate records.
-4. Merges the datasets using well ID and depth.
-5. Calculates pressure changes.
-6. Calculates rolling pressure variance.
-7. Calculates temperature differences.
-8. Calculates cumulative flow.
+The LAS file contains:
+- Depth in metres (m).
+- Gamma ray in API units.
+- Bulk density in g/cm³.
 
-## 4. Running the Project
+The SCADA file contains:
+- Pressure in psi.
+- Temperature in degrees Celsius (°C).
+- Flow rate in cubic metres per hour (m³/h).
+- Operating mode.
 
-Activate the virtual environment:
+The LAS file uses `-999.25` as its null-value marker. These values are converted to missing values during loading.
 
-```bash
-source .venv/Scripts/activate
-```
+## 3. Data validation and merging
 
-Install the dependencies:
+The pipeline:
 
-```bash
-pip install -r lab/requirements.txt
-```
+1. Loads the SCADA CSV and LAS file.
+2. Checks required columns and numeric values.
+3. Preserves missing sensor readings.
+4. Checks for duplicate well and depth keys.
+5. Merges the datasets using `well_id` and `depth_m`.
+6. Checks that all input rows have matching records.
 
-Run the pipeline:
+The merge uses one-to-one validation. The current datasets produce 9 merged rows with 100% merge coverage.
 
-```bash
-python lab/feature_pipeline.py
-```
+## 4. Engineered features
 
-Run the tests:
+The pipeline creates these features:
 
-```bash
-python -m unittest discover -v
-```
+| Feature | Description |
+|---|---|
+| `pressure_missing_flag` | Indicates whether pressure is missing. |
+| `flow_missing_flag` | Indicates whether flow rate is missing. |
+| `pressure_delta_psi` | Difference between the current and previous pressure reading. |
+| `pressure_var_3` | Population variance of the trailing three pressure readings. |
+| `temperature_delta_c` | Difference between the current and previous temperature reading. |
+| `cumulative_sampled_flow` | Running sum of recorded flow-rate samples. |
+| `gamma_density_ratio` | Gamma-ray value divided by bulk density. |
 
-## 5. Generated Outputs
+Features are calculated separately for each well and in depth order.
 
-The pipeline generates:
+The rolling pressure variance uses three available consecutive readings and population variance (`ddof=0`). Where sufficient readings are unavailable, the result remains missing.
 
-- `output/engineered_features.csv`
-- `output/data_quality_summary.csv`
+## 5. Missing data policy
 
-## 6. Test Results
+Missing pressure and flow readings are not automatically replaced with zero.
 
-The project test successfully confirmed that both required input datasets exist.
+Instead:
+- Missing pressure and flow values are preserved.
+- Missingness indicators are created.
+- Calculations that require unavailable previous readings remain missing.
+- The pipeline does not use future readings to calculate earlier features.
 
-The pipeline processed 9 LAS records and 9 SCADA records, achieving 100% merge coverage.
+The cumulative sampled flow is a running sum of observed flow-rate samples. It is not a physically integrated total volume.
 
-One test passed successfully.
+## 6. Output files
+
+The pipeline creates the following files in `outputs/`:
+
+- `engineered_features.csv` — merged dataset with engineered features.
+- `quality_summary.csv` — row counts, merge coverage, missing-value counts and depth range.
 
 ## 7. Limitations
 
-The datasets are synthetic and contain only nine depth records from one well. The results are for learning and demonstration purposes only and should not be used for actual reservoir or production decisions.
+- The datasets are synthetic and intended for educational use.
+- The LAS measurements are illustrative, not certified engineering data.
+- The SCADA data is aligned by depth for this exercise. Real operational SCADA data may require timestamp and depth reconciliation.
+- The engineered features should not be used for real engineering or operational decisions.
 
-## 8. Conclusion
+## 8. How to run the project
 
-The project demonstrates how Python can be used to load, validate, merge and transform well-log and SCADA data into useful features for data analysis.
+Run these commands from the repository root:
+
+```bash
+pip install -r lab/requirements.txt
+python lab/feature_pipeline.py
+python -m unittest lab.test_student_smoke -v
